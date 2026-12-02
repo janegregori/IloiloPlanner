@@ -570,7 +570,7 @@ Timer? _reminderRefreshTimer; //reminder refresh timer
                     width: 4,
                     height: 4,
                     decoration: const BoxDecoration(
-                      color: const Color(0xFFD94A4A),
+                      color: Color(0xFFD94A4A),
                       shape: BoxShape.circle,
                     ),
                   ),
