@@ -1,16 +1,42 @@
-# iloilo_planner
+# IloiloPlanner
 
-A new Flutter project.
+**Discover, Plan, Visit Iloilo.**
 
-## Getting Started
+## Project Description
 
-This project is a starting point for a Flutter application.
+IloiloPlanner is a mobile travel planning application that helps users discover tourist destinations within Iloilo City, schedule trips, receive reminders, and track visited places.
 
-A few resources to get you started if this is your first Flutter project:
+## Features
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- User registration and login
+- Destination search and filtering
+- Trip scheduling and management
+- Calendar dashboard
+- In-app reminders
+- Visited places tracking
+- Profile management
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Scope and Limitations
+
+The current release focuses on four selected destinations within Mandurriao District. User accounts and trip records are stored locally using SharedPreferences.
+
+## Technologies Used
+
+- Flutter and Dart
+- SharedPreferences
+- Cryptography
+- GitHub
+
+## Installation
+
+Download the latest APK from the GitHub Releases section and install it on your Android device.
+
+To run from source code:
+
+1. Clone the repository.
+2. Run `flutter pub get`.
+3. Run `flutter run`.
+
+## About
+
+Developed as an academic group project for the Mobile Application course.

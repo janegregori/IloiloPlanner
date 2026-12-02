@@ -1,7 +1,12 @@
+// IMPORTS
 import 'package:flutter/material.dart';
 
+import 'responsive_text.dart';
 import 'scheduled_trip.dart';
 
+
+
+// SCHEDULE TRIP AND EDIT SCHEDULED TRIP SCREEN
 class ScheduleTripScreen extends StatefulWidget {
   const ScheduleTripScreen({
     super.key,
@@ -11,6 +16,9 @@ class ScheduleTripScreen extends StatefulWidget {
     this.asDialog = false,
   });
 
+
+
+  // TRIP INFORMATION - Receives the selected destination and existing trip.
   final String destination;
   final String location;
   final ScheduledTrip? existingTrip;
@@ -20,44 +28,83 @@ class ScheduleTripScreen extends StatefulWidget {
   State<ScheduleTripScreen> createState() => _ScheduleTripScreenState();
 }
 
+
+
 class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
+
+  // THEME COLORS
   static const _green = Color(0xFF406735);
   static const _navColor = Color(0xFF81869D);
+
+
+
+  // STATE MANAGEMENT - Stores the selected date, time, and saving status.
   late DateTime _selectedDate;
   late DateTime _visibleMonth;
   TimeOfDay _selectedTime = const TimeOfDay(hour: 13, minute: 0);
   bool _isSaving = false;
 
+
+
+  // INITIALIZATION - Sets the initial date and time.
   @override
   void initState() {
     super.initState();
+
     _selectedDate = DateUtils.dateOnly(
       widget.existingTrip?.dateTime ?? DateTime.now(),
     );
+
     _visibleMonth = DateTime(_selectedDate.year, _selectedDate.month);
+
+
+
+    // EXISTING TRIP - Retrieves the saved time when editing.
     final existingTime = widget.existingTrip?.dateTime;
     if (existingTime != null) {
       _selectedTime = TimeOfDay.fromDateTime(existingTime);
     }
   }
 
+
+
+
+
+  // MONTH NAVIGATION - Switches between calendar months.
   void _changeMonth(int offset) {
     final nextMonth = DateTime(
       _visibleMonth.year,
       _visibleMonth.month + offset,
     );
+
+
+
+    // PREVIOUS MONTH CHECK - Prevents navigation to past months.
     final currentMonth = DateTime.now();
     if (nextMonth.isBefore(DateTime(currentMonth.year, currentMonth.month))) {
       return;
     }
+
+
+
+    // Updates the displayed month.
     setState(() => _visibleMonth = nextMonth);
   }
 
+
+
+
+
+  // TIME SELECTION - Opens the time picker.
   Future<void> _selectTime() async {
     final time = await showTimePicker(
       context: context,
       initialTime: _selectedTime,
       builder: (context, child) {
+
+
+
+        // TIME PICKER COLORS
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme.copyWith(
           primary: _green,
@@ -70,6 +117,9 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
           onSecondaryContainer: _green,
         );
 
+
+
+        // TIME PICKER DESIGN
         return Theme(
           data: theme.copyWith(
             colorScheme: colorScheme,
@@ -89,16 +139,29 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         );
       },
     );
+
+
+
+    // UPDATE SELECTED TIME
     if (time != null && mounted) {
       setState(() => _selectedTime = time);
     }
   }
 
+
+
+
+
+  // SAVE TRIP - Saves a new trip or updates an existing trip.
   Future<void> _save() async {
+
+    // Prevents repeated saving requests.
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
     try {
+
+      // DATE AND TIME - Combines the selected date and time.
       final dateTime = DateTime(
         _selectedDate.year,
         _selectedDate.month,
@@ -106,6 +169,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         _selectedTime.hour,
         _selectedTime.minute,
       );
+
+
+
+      // DATE VALIDATION - Prevents scheduling trips in the past.
       if (dateTime.isBefore(DateTime.now())) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context)
@@ -116,6 +183,9 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         return;
       }
 
+
+
+      // TRIP INFORMATION - Creates the scheduled trip object.
       final trip = ScheduledTrip(
         id: widget.existingTrip?.id ?? ScheduledTripStore.createId(),
         destination: widget.destination,
@@ -124,13 +194,22 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         createdAt: widget.existingTrip?.createdAt,
       );
 
+
+
+      // ADD OR UPDATE TRIP - Saves the trip to local storage.
       if (widget.existingTrip == null) {
         await ScheduledTripStore.add(trip);
       } else {
         await ScheduledTripStore.update(trip);
       }
+
       if (!mounted) return;
 
+
+
+
+
+      // SUCCESS DIALOG - Displays after saving or updating a trip.
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -142,12 +221,16 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                 borderRadius: BorderRadius.circular(12),
                 side: const BorderSide(color: Color(0xFFC6D5C4)),
               ),
+
+
+
+              // SUCCESS TITLE
               title: Row(
                 children: [
                   const Icon(Icons.check_circle, color: _green, size: 26),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: ResponsiveText(
                       widget.existingTrip == null
                           ? 'Trip scheduled!'
                           : 'Trip updated!',
@@ -160,12 +243,20 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                   ),
                 ],
               ),
+
+
+
+              // SUCCESS MESSAGE - Displays the saved trip details.
               content: Text(
                 '${trip.destination} has been ${widget.existingTrip == null ? 'added to' : 'updated in'} your planner for '
                 '${MaterialLocalizations.of(context).formatMediumDate(trip.dateTime)} '
                 'at ${TimeOfDay.fromDateTime(trip.dateTime).format(context)}.',
                 style: const TextStyle(color: Color(0xFF404040), height: 1.4),
               ),
+
+
+
+              // DIALOG BUTTON
               actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
               actions: [
                 Center(
@@ -184,6 +275,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
+
+
+
+                        // BUTTON TEXT - Depends on whether adding or editing.
                         child: Text(
                           widget.existingTrip == null
                               ? 'Back to Search'
@@ -198,8 +293,14 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
             ),
       );
 
+
+
+      // RETURN TRIP - Returns the saved trip to the previous screen.
       if (mounted) Navigator.of(context).pop(trip);
+
     } catch (error) {
+
+      // ERROR HANDLING - Displays a message if saving fails.
       if (!mounted) return;
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context)
@@ -210,7 +311,17 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
     }
   }
 
+
+
+
+
+  // USER INTERFACE - SCHEDULE TRIP AND EDIT SCHEDULED TRIP
+
+
+  // HEADER - Displays the appropriate screen header.
   Widget _buildHeader() {
+
+    // EDIT SCHEDULED TRIP HEADER
     if (widget.existingTrip != null) {
       return Container(
         height: 56,
@@ -221,15 +332,22 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         ),
         child: Row(
           children: [
+
+            // BACK BUTTON - Returns to Planner.
             IconButton(
               tooltip: 'Back to Planner',
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.arrow_back, color: _green),
             ),
-            const Expanded(
-              child: Text(
+
+
+
+            // EDIT SCHEDULE TRIP TITLE
+            Expanded(
+              child: const ResponsiveText(
                 'Edit Schedule Trip',
                 textAlign: TextAlign.center,
+                alignment: Alignment.center,
                 style: TextStyle(
                   color: _green,
                   fontSize: 17,
@@ -243,6 +361,11 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
       );
     }
 
+
+
+
+
+    // SCHEDULE TRIP HEADER
     return Container(
       height: 84,
       width: double.infinity,
@@ -259,6 +382,8 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
+
+          // APPLICATION NAME IMAGE
           Image.asset(
             'assets/images/iloilo_planner_text.png',
             width: 145,
@@ -266,6 +391,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
             fit: BoxFit.contain,
             semanticLabel: 'IloiloPlanner',
           ),
+
+
+
+          // BACK BUTTON - Returns to Search.
           Positioned(
             left: 8,
             child: IconButton(
@@ -279,6 +408,11 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
     );
   }
 
+
+
+
+
+  // EDIT DESTINATION CARD - Displays the existing trip destination.
   Widget _buildEditDestinationCard() {
     return Container(
       constraints: const BoxConstraints(minHeight: 76),
@@ -299,13 +433,17 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+
+          // DESTINATION NAME
+          ResponsiveText(
             widget.destination,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
+
+
+
+          // DESTINATION LOCATION
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -314,8 +452,6 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
               Expanded(
                 child: Text(
                   widget.location,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -326,7 +462,14 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
     );
   }
 
+
+
+
+
+  // CALENDAR - Displays the date and time selection.
   Widget _buildCalendar() {
+
+    // CALENDAR DATA - Calculates the days and weeks of the month.
     final labels = MaterialLocalizations.of(context);
     const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     final firstColumn = _visibleMonth.weekday % 7;
@@ -335,29 +478,50 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
       _visibleMonth.month,
     );
     final weeks = ((firstColumn + daysInMonth) / 7).ceil();
+
+
+
+    // MONTH NAVIGATION CHECK
     final currentMonth = DateTime.now();
     final canGoBack =
         _visibleMonth.year > currentMonth.year ||
         _visibleMonth.month > currentMonth.month;
 
+
+
+    // CALENDAR LAYOUT
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
+
+
+
+          // MONTH AND YEAR NAVIGATION
           Row(
             children: [
+
+              // CURRENT MONTH AND YEAR
               Expanded(
-                child: Text(
+                child: ResponsiveText(
                   labels.formatMonthYear(_visibleMonth),
                   style: TextStyle(fontSize: widget.asDialog ? 16 : 14),
                 ),
               ),
+
+
+
+              // PREVIOUS MONTH BUTTON
               IconButton(
                 tooltip: 'Previous month',
                 visualDensity: VisualDensity.compact,
                 onPressed: canGoBack ? () => _changeMonth(-1) : null,
                 icon: const Icon(Icons.chevron_left, color: _green),
               ),
+
+
+
+              // NEXT MONTH BUTTON
               IconButton(
                 tooltip: 'Next month',
                 visualDensity: VisualDensity.compact,
@@ -366,6 +530,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
               ),
             ],
           ),
+
+
+
+          // WEEKDAY LABELS
           Row(
             children: [
               for (final weekday in weekdays)
@@ -382,6 +550,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
             ],
           ),
           const SizedBox(height: 4),
+
+
+
+          // CALENDAR DATE GRID - Generates the days of the month.
           for (var week = 0; week < weeks; week++)
             Row(
               children: [
@@ -395,6 +567,12 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
               ],
             ),
           const Divider(height: 12),
+
+
+
+
+
+          // TIME SELECTION FIELD - Opens the time picker when tapped.
           InkWell(
             onTap: _selectTime,
             borderRadius: BorderRadius.circular(8),
@@ -402,12 +580,18 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
+
+                  // TIME LABEL
                   Expanded(
                     child: Text(
                       'Time',
                       style: TextStyle(fontSize: widget.asDialog ? 16 : 14),
                     ),
                   ),
+
+
+
+                  // SELECTED TIME DISPLAY
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: const Color(0xFFEAEAEA),
@@ -433,22 +617,38 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
     );
   }
 
+
+
+
+
+  // CALENDAR DAY - Builds each selectable calendar date.
   Widget _buildDay(int day, int daysInMonth) {
+
+    // EMPTY CALENDAR CELL - Handles dates outside the month.
     if (day < 1 || day > daysInMonth) {
       return SizedBox(height: widget.asDialog ? 42 : 32);
     }
+
+
+
+    // DATE CHECK - Identifies past and selected dates.
     final date = DateTime(_visibleMonth.year, _visibleMonth.month, day);
     final isPast = DateUtils.dateOnly(
       date,
     ).isBefore(DateUtils.dateOnly(DateTime.now()));
     final isSelected = DateUtils.isSameDay(date, _selectedDate);
 
+
+
+    // SELECTABLE DATE
     return Semantics(
       button: !isPast,
       selected: isSelected,
       label: MaterialLocalizations.of(context).formatFullDate(date),
       excludeSemantics: true,
       child: InkWell(
+
+        // DATE SELECTION - Disables past dates.
         onTap: isPast ? null : () => setState(() => _selectedDate = date),
         borderRadius: BorderRadius.circular(22),
         child: SizedBox(
@@ -458,11 +658,19 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
               width: widget.asDialog ? 34 : 26,
               height: widget.asDialog ? 34 : 26,
               alignment: Alignment.center,
+
+
+
+              // SELECTED DATE HIGHLIGHT
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color:
                     isSelected ? const Color(0xFFEAF3E6) : Colors.transparent,
               ),
+
+
+
+              // DATE NUMBER
               child: Text(
                 '$day',
                 style: TextStyle(
@@ -478,17 +686,32 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
     );
   }
 
+
+
+
+
+  // MAIN SCREEN LAYOUT
+
   @override
   Widget build(BuildContext context) {
+
+    // SCREEN CONFIGURATION - Identifies the current navigation tab.
     final labels = MaterialLocalizations.of(context);
     final currentTab = widget.existingTrip == null ? 1 : 2;
 
+
+
+    // SCHEDULE TRIP FORM
     final formContent = SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+
+
+
+          // FORM DESIGN - Adjusts depending on dialog or full screen.
           decoration:
               widget.asDialog
                   ? null
@@ -508,20 +731,35 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+
+
+
+
+
+              // NEW TRIP FORM
               if (widget.existingTrip == null) ...[
+
+                // SCHEDULE TRIP POPUP HEADER
                 if (widget.asDialog)
                   Row(
                     children: [
+
+                      // BACK BUTTON
                       IconButton(
                         tooltip: 'Back to Search',
                         visualDensity: VisualDensity.compact,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back, color: _green),
                       ),
+
+
+
+                      // SCHEDULE TRIP POPUP TITLE
                       const Expanded(
-                        child: Text(
+                        child: ResponsiveText(
                           'Schedule Trip',
                           textAlign: TextAlign.center,
+                          alignment: Alignment.center,
                           style: TextStyle(
                             color: _green,
                             fontSize: 22,
@@ -533,10 +771,15 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                       const SizedBox(width: 48),
                     ],
                   )
+
+
+
+                // FULL SCREEN SCHEDULE TRIP TITLE
                 else
-                  const Text(
+                  const ResponsiveText(
                     'Schedule Trip',
                     textAlign: TextAlign.center,
+                    alignment: Alignment.center,
                     style: TextStyle(
                       color: _green,
                       fontSize: 20,
@@ -545,28 +788,71 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                Text(
-                  '${widget.destination} · ${labels.formatMediumDate(_selectedDate)}',
+
+
+
+                // SELECTED DESTINATION NAME
+                ResponsiveText(
+                  widget.destination,
                   textAlign: TextAlign.center,
+                  alignment: Alignment.center,
                   style: TextStyle(
                     fontSize: widget.asDialog ? 14 : 12,
                     color: const Color(0xFF686868),
                   ),
                 ),
+
+
+
+                // SELECTED DATE DISPLAY
+                Text(
+                  labels.formatMediumDate(_selectedDate),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: widget.asDialog ? 12 : 11,
+                    color: const Color(0xFF686868),
+                  ),
+                ),
                 const SizedBox(height: 8),
+
+
+
+
+
+              // EDIT SCHEDULED TRIP FORM
               ] else ...[
                 const SizedBox(height: 6),
+
+
+
+                // EDIT TRIP DESCRIPTION
                 const Text(
                   'Update your visit date and time.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Color(0xFF686868)),
                 ),
                 const SizedBox(height: 12),
+
+
+
+                // EXISTING DESTINATION CARD
                 _buildEditDestinationCard(),
                 const SizedBox(height: 12),
               ],
+
+
+
+
+
+              // DATE AND TIME SELECTION
               _buildCalendar(),
               const SizedBox(height: 10),
+
+
+
+
+
+              // SAVE BUTTON - Saves or updates the scheduled trip.
               Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -582,6 +868,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                         minimumSize: Size.fromHeight(widget.asDialog ? 44 : 38),
                         elevation: 0,
                       ),
+
+
+
+                      // LOADING INDICATOR - Displays while saving.
                       child:
                           _isSaving
                               ? const SizedBox(
@@ -592,6 +882,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
                                   color: Colors.white,
                                 ),
                               )
+
+
+
+                              // SAVE BUTTON TEXT
                               : Text(
                                 widget.existingTrip == null
                                     ? 'Save'
@@ -609,12 +903,23 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
         ),
       ),
     );
+
+
+
+
+
+    // FORM CONFIGURATION - Adjusts the layout for popup and full screen.
     final form = widget.asDialog ? formContent : Center(child: formContent);
     final editForm = ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: form,
     );
 
+
+
+
+
+    // SCHEDULE TRIP POPUP - Displays the form as a dialog.
     if (widget.asDialog) {
       return Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -624,6 +929,10 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
           borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: Color(0xFFC6D5C4)),
         ),
+
+
+
+        // RESPONSIVE DIALOG SIZE
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 360,
@@ -634,27 +943,52 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
       );
     }
 
+
+
+
+
+    // FULL SCREEN LAYOUT
     return Scaffold(
       backgroundColor: const Color(0xFFF4F4F4),
       body: SafeArea(
         child: Column(
           children: [
+
+            // SCREEN HEADER
             _buildHeader(),
+
+
+
+            // SCHEDULE OR EDIT TRIP FORM
             Expanded(child: widget.existingTrip != null ? editForm : form),
           ],
         ),
       ),
+
+
+
+
+
+      // BOTTOM NAVIGATION BAR
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0xFFB8BAC7))),
         ),
         child: BottomNavigationBar(
           currentIndex: currentTab,
+
+
+
+          // SCREEN NAVIGATION - Opens the selected screen.
           onTap: (index) {
             if (index == currentTab) return;
             const routes = ['/home', '/search', '/planner', '/profile'];
             Navigator.of(context).pushReplacementNamed(routes[index]);
           },
+
+
+
+          // NAVIGATION BAR DESIGN
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           elevation: 0,
@@ -662,19 +996,37 @@ class _ScheduleTripScreenState extends State<ScheduleTripScreen> {
           unselectedItemColor: _navColor,
           showSelectedLabels: false,
           showUnselectedLabels: false,
+
+
+
+          // NAVIGATION ICONS
           items: const [
+
+            // HOME ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: 'Home',
             ),
+
+
+
+            // SEARCH ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.travel_explore),
               label: 'Search',
             ),
+
+
+
+            // MY PLANNER ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month_outlined),
               label: 'My Planner',
             ),
+
+
+
+            // PROFILE ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.account_circle_outlined),
               label: 'Profile',

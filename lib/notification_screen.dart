@@ -1,5 +1,8 @@
+// IMPORTS
 import 'package:flutter/material.dart';
 
+
+// TRIP REMINDER MODEL - Stores trip reminder information.
 class TripReminder {
   final String destination;
   final String location;
@@ -16,15 +19,25 @@ class TripReminder {
   });
 }
 
+
+
+// NOTIFICATION SCREEN
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key, this.reminders = const []});
 
+  // Stores the list of trip reminders.
   final List<TripReminder> reminders;
 
+
+
+  // THEME COLORS - Defines the colors used in the screen.
   static const _green = Color(0xFF406735);
   static const _muted = Color(0xFF686868);
   static const _navColor = Color(0xFF81869D);
 
+
+
+  // SECTION TITLE - Groups reminders by Today, Yesterday, or date.
   String _sectionTitle(BuildContext context, DateTime date) {
     final today = DateUtils.dateOnly(DateTime.now());
     final yesterday = DateTime(today.year, today.month, today.day - 1);
@@ -35,6 +48,9 @@ class NotificationScreen extends StatelessWidget {
     return MaterialLocalizations.of(context).formatMediumDate(date);
   }
 
+
+
+  // TIME FORMAT - Displays how long ago the reminder was created.
   String _timeAgo(BuildContext context, DateTime date) {
     final elapsed = DateTime.now().difference(date);
 
@@ -45,7 +61,14 @@ class NotificationScreen extends StatelessWidget {
     return MaterialLocalizations.of(context).formatMediumDate(date);
   }
 
+
+  // UI: TRIP REMINDER CARD
+
+
+  // Displays the details of each trip reminder.
   Widget _buildReminderCard(BuildContext context, TripReminder reminder) {
+
+    // Determines the scheduled day and time.
     final labels = MaterialLocalizations.of(context);
     final isToday = DateUtils.isSameDay(reminder.tripDate, DateTime.now());
     final now = DateTime.now();
@@ -59,6 +82,9 @@ class NotificationScreen extends StatelessWidget {
             : 'on ${labels.formatMediumDate(reminder.tripDate)}';
     final time = TimeOfDay.fromDateTime(reminder.tripDate).format(context);
 
+
+
+    // REMINDER CARD CONTAINER
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -68,6 +94,8 @@ class NotificationScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+          // CALENDAR ICON
           Container(
             width: 40,
             height: 40,
@@ -82,12 +110,18 @@ class NotificationScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+
+
+
+          // REMINDER DETAILS
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
+
+                    // REMINDER TITLE
                     const Expanded(
                       child: Text(
                         'Trip reminder',
@@ -97,6 +131,9 @@ class NotificationScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+
+
+                    // UNREAD INDICATOR - Shows a green dot.
                     if (reminder.isUnread)
                       Semantics(
                         label: 'Unread',
@@ -105,11 +142,19 @@ class NotificationScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
+
+
+
+                // REMINDER MESSAGE - Displays destination, day, and time.
                 Text(
                   'Your visit to ${reminder.destination} is $day at $time.',
                   style: const TextStyle(fontSize: 13),
                 ),
                 const SizedBox(height: 6),
+
+
+
+                // DESTINATION LOCATION
                 Row(
                   children: [
                     const Icon(
@@ -127,15 +172,24 @@ class NotificationScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
+
+
+
+                // REMINDER TIME AND PLANNER BUTTON
                 Wrap(
                   spacing: 12,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+
+                    // UI: TIME AGO TEXT
                     Text(
                       _timeAgo(context, reminder.createdAt),
                       style: const TextStyle(fontSize: 11, color: _muted),
                     ),
+
+
+                    // UI: VIEW IN PLANNER BUTTON - Opens My Planner.
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(2),
                       style: TextButton.styleFrom(
@@ -158,16 +212,26 @@ class NotificationScreen extends StatelessWidget {
     );
   }
 
+
+
+
   @override
   Widget build(BuildContext context) {
+
+    // SORT REMINDERS - Arranges reminders from newest to oldest.
     final sorted = [...reminders]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     return Scaffold(
+
       backgroundColor: Colors.white,
       body: SafeArea(
+
+        // UI: SCROLLABLE NOTIFICATION CONTENT
         child: CustomScrollView(
           slivers: [
+
+            // HEADER
             SliverAppBar(
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.transparent,
@@ -175,11 +239,17 @@ class NotificationScreen extends StatelessWidget {
               elevation: 0,
               toolbarHeight: 64,
               centerTitle: true,
+
+
+              // BACK BUTTON - Returns to Home Screen.
               leading: IconButton(
                 tooltip: 'Back to Home',
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).pop(),
               ),
+
+
+              //  TITLE
               title: const Text(
                 'Notifications',
                 style: TextStyle(
@@ -188,12 +258,18 @@ class NotificationScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
+
+              // BELL ICON
               actions: const [
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Icon(Icons.notifications, color: _green),
                 ),
               ],
+
+
+              // HEADER DIVIDER
               bottom: const PreferredSize(
                 preferredSize: Size.fromHeight(1),
                 child: Divider(
@@ -203,6 +279,10 @@ class NotificationScreen extends StatelessWidget {
                 ),
               ),
             ),
+
+
+
+            // Displays when there are no trip reminders.
             if (sorted.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -214,6 +294,8 @@ class NotificationScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+
+                          // NO REMINDERS MESSAGE
                           Text(
                             'No trip reminders yet',
                             textAlign: TextAlign.center,
@@ -224,6 +306,9 @@ class NotificationScreen extends StatelessWidget {
                             ),
                           ),
                           SizedBox(height: 6),
+
+
+                          // EMINDER DESCRIPTION
                           Text(
                             'Trip reminders appear here on the day '
                             'before each scheduled trip.',
@@ -236,6 +321,11 @@ class NotificationScreen extends StatelessWidget {
                   ),
                 ),
               )
+
+
+
+
+            // Displays when trip reminders are available.
             else
               SliverToBoxAdapter(
                 child: Center(
@@ -246,7 +336,12 @@ class NotificationScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+
+                          // Loops through the available reminders.
                           for (var i = 0; i < sorted.length; i++) ...[
+
+                            // UI: DATE GROUP HEADER
+                            // Groups reminders by their creation date.
                             if (i == 0 ||
                                 !DateUtils.isSameDay(
                                   sorted[i].createdAt,
@@ -266,10 +361,17 @@ class NotificationScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
+
+
+                            // TRIP REMINDER CARD
                             _buildReminderCard(context, sorted[i]),
                             const SizedBox(height: 12),
                           ],
                           const SizedBox(height: 32),
+
+
+
+                          // CAUGHT UP MESSAGE
                           const Text(
                             'You’re all caught up',
                             textAlign: TextAlign.center,
@@ -280,6 +382,9 @@ class NotificationScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
+
+
+                          //  END OF REMINDERS MESSAGE
                           const Text(
                             'No more reminders to show.',
                             textAlign: TextAlign.center,
@@ -295,16 +400,22 @@ class NotificationScreen extends StatelessWidget {
         ),
       ),
 
+
+      // BOTTOM NAVIGATION BAR
+
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0xFFB8BAC7))),
         ),
         child: BottomNavigationBar(
           currentIndex: 2,
+
+          // NAVIGATION LOGIC - Switches between main screens.
           onTap: (index) {
             const routes = ['/home', '/search', '/planner', '/profile'];
             Navigator.of(context).pushReplacementNamed(routes[index]);
           },
+
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           elevation: 0,
@@ -313,18 +424,29 @@ class NotificationScreen extends StatelessWidget {
           showSelectedLabels: false,
           showUnselectedLabels: false,
           items: const [
+
+            // UI: HOME NAVIGATION ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: 'Home',
             ),
+
+
+            // UI: SEARCH NAVIGATION ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.travel_explore),
               label: 'Search',
             ),
+
+
+            // UI: MY PLANNER NAVIGATION ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month_outlined),
               label: 'My Planner',
             ),
+
+
+            // UI: PROFILE NAVIGATION ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.account_circle_outlined),
               label: 'Profile',

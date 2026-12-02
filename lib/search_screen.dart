@@ -1,8 +1,13 @@
+// IMPORTS
 import 'package:flutter/material.dart';
 
+import 'responsive_text.dart';
 import 'schedule_trip_screen.dart';
 import 'scheduled_trip.dart';
 
+
+
+// SEARCH SCREEN AND SEARCH RESULTS
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
 
@@ -10,9 +15,17 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
+
+
 class _SearchScreenState extends State<SearchScreen> {
+
+  // THEME COLORS
   static const _green = Color(0xFF406735);
   static const _navColor = Color(0xFF81869D);
+
+
+
+  // DESTINATION CATEGORIES - Available categories for filtering.
   static const _categories = [
     'Historical Sites',
     'Food & Drinks',
@@ -20,13 +33,23 @@ class _SearchScreenState extends State<SearchScreen> {
     'Leisure',
   ];
 
+
+
+  // STATE MANAGEMENT - Stores search input, filters, and results.
   final _searchController = TextEditingController();
   Set<String> _selectedCategories = {};
   List<_Place> _results = [];
   bool _hasSearched = false;
   String _emptyResultsMessage = 'No places found in Mandurriao.';
 
+
+
+
+
+  // DESTINATION DATA - Stores the available places in Mandurriao.
   static const _places = <_Place>[
+
+    // ILOMOCA - Historical Sites
     _Place(
       name: 'ILOMOCA',
       category: 'Historical Sites',
@@ -37,6 +60,10 @@ class _SearchScreenState extends State<SearchScreen> {
       icon: Icons.museum_outlined,
       imageAsset: 'assets/images/search-ilomoca.jpg',
     ),
+
+
+
+    // THE GRANARY - Food & Drinks
     _Place(
       name: 'The Granary',
       category: 'Food & Drinks',
@@ -46,6 +73,10 @@ class _SearchScreenState extends State<SearchScreen> {
       icon: Icons.restaurant_outlined,
       imageAsset: 'assets/images/search-granary.jpg',
     ),
+
+
+
+    // ILOILO RIVER ESPLANADE - Nature Parks
     _Place(
       name: 'Iloilo River Esplanade',
       category: 'Nature Parks',
@@ -55,6 +86,10 @@ class _SearchScreenState extends State<SearchScreen> {
       icon: Icons.park_outlined,
       imageAsset: 'assets/images/search-esplanade.jpg',
     ),
+
+
+
+    // FESTIVE WALK MALL - Leisure
     _Place(
       name: 'Festive Walk Mall',
       category: 'Leisure',
@@ -66,18 +101,31 @@ class _SearchScreenState extends State<SearchScreen> {
     ),
   ];
 
+
+
+
+
+  // DISPOSE - Releases the search controller when the screen closes.
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+
+
+  // FEEDBACK MESSAGE - Displays messages through a SnackBar.
   void _showMessage(String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+
+
+
+
+  // SCHEDULE TRIP - Opens the Schedule Trip popup.
   Future<void> _scheduleTrip(_Place place) async {
     await showDialog<ScheduledTrip>(
       context: context,
@@ -91,8 +139,19 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+
+
+
+
+  // FILTER FUNCTION - Allows users to select destination categories.
   Future<void> _openFilters() async {
+
+    // Retrieves the currently selected categories.
     final selected = Set<String>.of(_selectedCategories);
+
+
+
+    // FILTER POPUP
     final result = await showDialog<Set<String>>(
       context: context,
       builder:
@@ -111,6 +170,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+
+                          // FILTER TITLE
                           const Text(
                             'Filter',
                             style: TextStyle(
@@ -120,6 +181,10 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
+
+
+
+                          // FILTER DESCRIPTION
                           const Text(
                             'Find the perfect spot for your trip.',
                             style: TextStyle(
@@ -128,6 +193,10 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
+
+
+
+                          // CATEGORY CHECKBOXES
                           for (final category in _categories)
                             CheckboxListTile(
                               dense: true,
@@ -143,6 +212,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                 style: const TextStyle(fontSize: 13),
                               ),
                               value: selected.contains(category),
+
+
+
+                              // CATEGORY SELECTION - Adds or removes filters.
                               onChanged: (checked) {
                                 setDialogState(() {
                                   if (checked == true) {
@@ -154,6 +227,10 @@ class _SearchScreenState extends State<SearchScreen> {
                               },
                             ),
                           const SizedBox(height: 8),
+
+
+
+                          // SAVE FILTER BUTTON
                           Center(
                             child: ElevatedButton(
                               onPressed:
@@ -178,6 +255,11 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
     );
 
+
+
+
+
+    // APPLY FILTERS - Updates the selected categories.
     if (result == null || !mounted) return;
     setState(() {
       _selectedCategories = result;
@@ -186,25 +268,48 @@ class _SearchScreenState extends State<SearchScreen> {
         _results = [];
       }
     });
+
+
+
+    // REFRESH SEARCH RESULTS
     if (_searchController.text.trim().isNotEmpty) _search();
   }
 
+
+
+
+
+  // SEARCH FUNCTION - Finds destinations based on location and filters.
   void _search() {
+
+    // SEARCH INPUT - Retrieves and normalizes the entered location.
     FocusScope.of(context).unfocus();
     final query = _searchController.text.trim().toLowerCase();
 
+
+
+    // EMPTY INPUT VALIDATION
     if (query.isEmpty) {
       _showMessage('Search a city or area.');
       return;
     }
 
+
+
+    // LOCATION VALIDATION - Only Mandurriao is currently available.
     if (query != 'mandurriao') {
+
+      // INCORRECT SPELLING CHECK
       if (query.startsWith('mandu')) {
         setState(() {
           _hasSearched = false;
           _results = [];
         });
         _showMessage('Enter the correct area name: Mandurriao.');
+
+
+
+      // UNSUPPORTED LOCATION
       } else {
         setState(() {
           _hasSearched = true;
@@ -217,6 +322,11 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
+
+
+
+
+    // FILTER SEARCH RESULTS - Displays places matching selected categories.
     setState(() {
       _hasSearched = true;
       _emptyResultsMessage = 'No places found in Mandurriao.';
@@ -231,6 +341,14 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+
+
+
+
+  // USER INTERFACE - SEARCH SCREEN AND SEARCH RESULTS
+
+
+  // HEADER - Displays the Search title image.
   Widget _buildHeader() {
     return Container(
       height: 84,
@@ -246,6 +364,10 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ],
       ),
+
+
+
+      // SEARCH TITLE IMAGE
       child: Center(
         child: Image.asset(
           'assets/images/search.png',
@@ -258,11 +380,18 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+
+
+
+
+  // INITIAL SEARCH STATE - Displays before the user searches.
   Widget _buildEmptyState() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+
+        // SEARCH ILLUSTRATION
         Image.asset(
           'assets/images/search-icon.png',
           width: 58,
@@ -271,11 +400,17 @@ class _SearchScreenState extends State<SearchScreen> {
           semanticLabel: 'Search destinations',
         ),
         const SizedBox(width: 14),
+
+
+
+        // SEARCH INSTRUCTIONS
         const Flexible(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
+              // WELCOME MESSAGE
               Text(
                 'Start Exploring!',
                 style: TextStyle(
@@ -286,6 +421,10 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
               SizedBox(height: 3),
+
+
+
+              // SEARCH DESCRIPTION
               Text(
                 'Search for tourist spot in Iloilo\n'
                 'or use filters to discover places.',
@@ -303,7 +442,14 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+
+
+
+
+  // DESTINATION CARD - Displays each matching tourist destination.
   Widget _buildPlaceCard(_Place place) {
+
+    // CARD DESIGN
     return Container(
       margin: const EdgeInsets.only(top: 14, bottom: 20),
       decoration: BoxDecoration(
@@ -322,6 +468,10 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+
+
+          // DESTINATION IMAGE
           if (place.imageAsset case final imageAsset?)
             Image.asset(
               imageAsset,
@@ -330,6 +480,10 @@ class _SearchScreenState extends State<SearchScreen> {
               fit: BoxFit.cover,
               semanticLabel: place.name,
             )
+
+
+
+          // DEFAULT DESTINATION ICON - Used when no image is available.
           else
             Container(
               height: 150,
@@ -337,23 +491,33 @@ class _SearchScreenState extends State<SearchScreen> {
               color: const Color(0xFFEAF3E6),
               child: Icon(place.icon, size: 56, color: _green),
             ),
+
+
+
+          // DESTINATION INFORMATION
           Padding(
             padding: const EdgeInsets.fromLTRB(13, 10, 13, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
+                Row(
                   children: [
-                    Text(
-                      place.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+
+                    // DESTINATION NAME
+                    Expanded(
+                      child: ResponsiveText(
+                        place.name,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+
+
+
+                    // CATEGORY BADGE
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 7,
@@ -363,7 +527,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         color: const Color(0xFF1687D9),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
+                      child: ResponsiveText(
                         place.category == 'Historical Sites'
                             ? 'HISTORICAL'
                             : place.category.toUpperCase(),
@@ -377,10 +541,22 @@ class _SearchScreenState extends State<SearchScreen> {
                   ],
                 ),
                 const SizedBox(height: 7),
+
+
+
+                // DESTINATION LOCATION
                 _placeDetail(Icons.location_on_outlined, place.location),
                 const SizedBox(height: 4),
+
+
+
+                // OPENING HOURS
                 _placeDetail(Icons.schedule, place.hours),
                 const SizedBox(height: 8),
+
+
+
+                // DESTINATION DESCRIPTION
                 Center(
                   child: Text(
                     '“${place.description}”',
@@ -389,6 +565,10 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+
+
+
+                // SCHEDULE TRIP BUTTON - Opens the scheduling popup.
                 SizedBox(
                   width: double.infinity,
                   height: 38,
@@ -413,6 +593,11 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+
+
+
+
+  // PLACE DETAIL DESIGN - Displays an icon with destination information.
   Widget _placeDetail(IconData icon, String text) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,9 +611,17 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+
+
+
+
+  // MAIN SEARCH SCREEN LAYOUT
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
+      // SCREEN BACKGROUND
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
@@ -437,9 +630,21 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Container(
                 width: double.infinity,
                 color: const Color(0xFFF5F5F5),
+
+
+
+                // SCROLLABLE SCREEN CONTENT
                 child: CustomScrollView(
                   slivers: [
+
+                    // SEARCH HEADER
                     SliverToBoxAdapter(child: _buildHeader()),
+
+
+
+
+
+                    // SEARCH BAR
                     SliverToBoxAdapter(
                       child: Center(
                         child: ConstrainedBox(
@@ -449,6 +654,8 @@ class _SearchScreenState extends State<SearchScreen> {
                             child: Row(
                               children: [
                                 Expanded(
+
+                                  // SEARCH INPUT FIELD
                                   child: TextField(
                                     controller: _searchController,
                                     textInputAction: TextInputAction.search,
@@ -457,6 +664,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                       fontSize: 14,
                                       color: Color(0xFF4F4F4F),
                                     ),
+
+
+
+                                    // SEARCH FIELD DESIGN
                                     decoration: InputDecoration(
                                       hintText: 'Enter Iloilo location',
                                       hintStyle: const TextStyle(
@@ -467,6 +678,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                       isDense: true,
                                       filled: true,
                                       fillColor: Colors.white,
+
+
+
+                                      // FILTER BUTTON - Opens the filter popup.
                                       prefixIcon: IconButton(
                                         tooltip: 'Choose filters',
                                         onPressed: _openFilters,
@@ -476,6 +691,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                           color: Color(0xFF7D8792),
                                         ),
                                       ),
+
+
+
+                                      // SEARCH BUTTON - Performs the search.
                                       suffixIcon: IconButton(
                                         tooltip: 'Search',
                                         onPressed: _search,
@@ -485,17 +704,29 @@ class _SearchScreenState extends State<SearchScreen> {
                                           color: Color(0xFF777777),
                                         ),
                                       ),
+
+
+
+                                      // SEARCH FIELD PADDING
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                             horizontal: 12,
                                             vertical: 16,
                                           ),
+
+
+
+                                      // DEFAULT SEARCH FIELD BORDER
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(24),
                                         borderSide: const BorderSide(
                                           color: Color(0xFFB8BAC7),
                                         ),
                                       ),
+
+
+
+                                      // FOCUSED SEARCH FIELD BORDER
                                       focusedBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(24),
                                         borderSide: const BorderSide(
@@ -512,6 +743,12 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                       ),
                     ),
+
+
+
+
+
+                    // SELECTED FILTERS - Displays the selected category chips.
                     if (_selectedCategories.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Center(
@@ -524,6 +761,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                 child: Wrap(
                                   spacing: 5,
                                   runSpacing: 5,
+
+
+
+                                  // CATEGORY CHIP DESIGN
                                   children:
                                       _selectedCategories
                                           .map(
@@ -550,6 +791,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ),
+
+
+
+
+
+                    // INITIAL SEARCH SCREEN - Displays before searching.
                     if (!_hasSearched)
                       SliverFillRemaining(
                         hasScrollBody: false,
@@ -567,6 +814,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                   horizontal: 16,
                                   vertical: 16,
                                 ),
+
+
+
+                                // INITIAL SEARCH CARD DESIGN
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF0F0F0),
                                   borderRadius: BorderRadius.circular(8),
@@ -578,12 +829,22 @@ class _SearchScreenState extends State<SearchScreen> {
                                     ),
                                   ],
                                 ),
+
+
+
+                                // SEARCH INSTRUCTIONS
                                 child: _buildEmptyState(),
                               ),
                             ),
                           ),
                         ),
                       )
+
+
+
+
+
+                    // NO SEARCH RESULTS - Displays when no places are found.
                     else if (_results.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
@@ -601,7 +862,17 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       )
+
+
+
+
+
+                    // USER INTERFACE - SEARCH RESULTS SCREEN
                     else ...[
+
+
+
+                      // SEARCH RESULTS HEADING
                       SliverToBoxAdapter(
                         child: Center(
                           child: ConstrainedBox(
@@ -613,7 +884,9 @@ class _SearchScreenState extends State<SearchScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+
+                                    // RESULTS TITLE
+                                    ResponsiveText(
                                       'Results',
                                       style: TextStyle(
                                         fontSize: 20,
@@ -621,7 +894,11 @@ class _SearchScreenState extends State<SearchScreen> {
                                         color: _green,
                                       ),
                                     ),
-                                    Text(
+
+
+
+                                    // RESULTS COUNT - Displays the number of matching places.
+                                    ResponsiveText(
                                       '${_results.length} matching ${_results.length == 1 ? 'place' : 'places'} found',
                                       style: const TextStyle(
                                         fontSize: 12,
@@ -635,6 +912,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ),
+
+
+
+
+
+                      // SEARCH RESULTS LIST - Displays matching destination cards.
                       SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) => Center(
@@ -647,10 +930,18 @@ class _SearchScreenState extends State<SearchScreen> {
                                   16,
                                   12,
                                 ),
+
+
+
+                                // DESTINATION CARD
                                 child: _buildPlaceCard(_results[index]),
                               ),
                             ),
                           ),
+
+
+
+                          // TOTAL NUMBER OF RESULTS
                           childCount: _results.length,
                         ),
                       ),
@@ -662,13 +953,27 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
       ),
+
+
+
+
+
+      // BOTTOM NAVIGATION BAR
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 1,
+
+
+
+        // SCREEN NAVIGATION - Opens the selected screen.
         onTap: (index) {
           if (index == 1) return;
           const routes = ['/home', '/search', '/planner', '/profile'];
           Navigator.of(context).pushReplacementNamed(routes[index]);
         },
+
+
+
+        // NAVIGATION BAR DESIGN
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
         elevation: 0,
@@ -676,19 +981,37 @@ class _SearchScreenState extends State<SearchScreen> {
         unselectedItemColor: _navColor,
         showSelectedLabels: false,
         showUnselectedLabels: false,
+
+
+
+        // NAVIGATION ICONS
         items: const [
+
+          // HOME ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
           ),
+
+
+
+          // SEARCH ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.travel_explore),
             label: 'Search',
           ),
+
+
+
+          // MY PLANNER ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_month_outlined),
             label: 'My Planner',
           ),
+
+
+
+          // PROFILE ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.account_circle_outlined),
             label: 'Profile',
@@ -699,6 +1022,11 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
+
+
+
+
+// PLACE DATA MODEL - Defines the information for each destination.
 class _Place {
   const _Place({
     required this.name,
@@ -710,6 +1038,9 @@ class _Place {
     this.imageAsset,
   });
 
+
+
+  // DESTINATION INFORMATION
   final String name;
   final String category;
   final String location;

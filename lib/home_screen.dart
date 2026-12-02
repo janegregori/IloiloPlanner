@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'notification_screen.dart';
+import 'responsive_text.dart';
 import 'search_screen.dart';
 import 'scheduled_trip.dart';
+
+
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,27 +16,46 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+
+
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+
+  // THEME COLORS
   static const green = Color(0xFF406735);
   static const buttonGreen = Color(0xFF55965C);
   static const muted = Color(0xFF686868);
 
-  late DateTime _selectedDate;
-  late DateTime _visibleMonth;
-  List<ScheduledTrip> _scheduledTrips = [];
-  int _notificationCount = 0;
-  Timer? _reminderRefreshTimer;
 
+
+  // declares the variables needed to manage the Home Screen 
+late DateTime _selectedDate;
+late DateTime _visibleMonth;//displayed month
+
+List<ScheduledTrip> _scheduledTrips = []; //collection of scheduled trips
+
+int _notificationCount = 0; //unread notification count
+
+Timer? _reminderRefreshTimer; //reminder refresh timer
+
+
+
+  // init_state prepares HomeScreen 
   @override
   void initState() {
     super.initState();
+
     WidgetsBinding.instance.addObserver(this);
-    _selectedDate = DateUtils.dateOnly(DateTime.now());
-    _visibleMonth = DateTime(_selectedDate.year, _selectedDate.month);
-    _scheduleReminderRefresh();
-    _loadScheduledTrips();
+
+    _selectedDate = DateUtils.dateOnly(DateTime.now()); //setting the current date 
+    _visibleMonth = DateTime(_selectedDate.year, _selectedDate.month); //and month
+
+    _scheduleReminderRefresh(); //starting the reminder refresh timer
+    _loadScheduledTrips(); //Loads saved trips from local storage and updates the notification count.
   }
 
+
+
+  // RESOURCE MANAGEMENT - Removes the observer and cancels the timer.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -41,6 +63,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+
+
+  // APP LIFECYCLE - Refreshes trips when the app is reopened.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
@@ -48,17 +73,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadScheduledTrips();
   }
 
+
+
+  // REMINDER REFRESH - Refreshes reminders at midnight.
   void _scheduleReminderRefresh() {
+
     _reminderRefreshTimer?.cancel();
+
     final now = DateTime.now();
     final nextDay = DateTime(now.year, now.month, now.day + 1);
+
     _reminderRefreshTimer = Timer(nextDay.difference(now), () {
       if (!mounted) return;
       _loadScheduledTrips();
       _scheduleReminderRefresh();
+
     });
   }
 
+
+
+  // TRIP REMINDER CHECK - Identifies trips that need reminders.
   List<ScheduledTrip> _tripsDueForReminder(
     Iterable<ScheduledTrip> trips,
     DateTime now,
@@ -67,10 +102,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final tomorrow = DateTime(today.year, today.month, today.day + 1);
 
     return trips.where((trip) {
+
+      // Excludes trips whose scheduled time has passed.
       if (!trip.dateTime.isAfter(now)) return false;
       final tripDay = DateUtils.dateOnly(trip.dateTime);
+
+      // Includes trips scheduled for tomorrow.
       if (DateUtils.isSameDay(tripDay, tomorrow)) return true;
 
+      // Includes today's upcoming trips created before today.
       final createdAt = trip.createdAt;
       return DateUtils.isSameDay(tripDay, today) &&
           createdAt != null &&
@@ -78,11 +118,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }).toList();
   }
 
+
+
+
+
+
+
+  // REMINDER DATE - Sets the reminder date one day before the trip.
   DateTime _reminderCreatedAt(ScheduledTrip trip) {
     final tripDay = DateUtils.dateOnly(trip.dateTime);
     return DateTime(tripDay.year, tripDay.month, tripDay.day - 1);
   }
 
+
+
+
+
+
+  // LOAD SCHEDULED TRIPS - Retrieves locally stored trips.
   Future<void> _loadScheduledTrips({DateTime? focusDate}) async {
     try {
       final trips = await ScheduledTripStore.load();
@@ -90,10 +143,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final now = DateTime.now();
       final dueTrips = _tripsDueForReminder(trips, now);
       if (!mounted) return;
+
       setState(() {
         _scheduledTrips = trips;
+
+        // Counts unread trip reminders.
         _notificationCount =
             dueTrips.where((trip) => !readIds.contains(trip.id)).length;
+
+        // Focuses the calendar on the selected trip date.
         if (focusDate != null) {
           _selectedDate = DateUtils.dateOnly(focusDate);
           _visibleMonth = DateTime(focusDate.year, focusDate.month);
@@ -105,6 +163,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+
+
+  // CALENDAR MONTH NAVIGATION - Changes the displayed month.
   void _changeMonth(int offset) {
     setState(() {
       _visibleMonth = DateTime(
@@ -114,12 +175,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+
+
+  // FEEDBACK MESSAGE - Displays error messages.
   void _showMessage(String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+
+
+
+  // NOTIFICATION NAVIGATION - Loads reminders and opens Notifications.
   Future<void> _openNotifications() async {
     late final List<TripReminder> reminders;
     try {
@@ -127,6 +195,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final readIds = await ScheduledTripStore.loadReadNotificationIds();
       final now = DateTime.now();
       final dueTrips = _tripsDueForReminder(trips, now);
+
+
+      // Converts scheduled trips into trip reminders.
       reminders =
           dueTrips
               .map(
@@ -139,6 +210,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               )
               .toList();
+
+      // Marks notifications as read and resets the count.
       await ScheduledTripStore.markNotificationsRead(dueTrips);
       if (mounted) setState(() => _notificationCount = 0);
     } catch (error) {
@@ -146,6 +219,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
+
+    // Opens the Notification Screen.
     if (!mounted) return;
     final selectedTab = await Navigator.of(context).push<int>(
       MaterialPageRoute<int>(
@@ -153,17 +228,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
 
-    // The back arrow returns null. A bottom navigation tap returns its index.
+    // Handles navigation from the Notification Screen.
     if (!mounted || selectedTab == null) return;
     _onNavigationTap(selectedTab);
   }
 
+
+
+  // SEARCH NAVIGATION - Opens Search and refreshes scheduled trips.
   Future<void> _openSearch() async {
     final result = await Navigator.of(context).push<Object>(
       MaterialPageRoute<Object>(builder: (context) => const SearchScreen()),
     );
 
     if (!mounted) return;
+
+    // Updates the calendar after scheduling a trip.
     if (result is ScheduledTrip) {
       await _loadScheduledTrips(focusDate: result.dateTime);
     } else if (result is SearchNavigationResult) {
@@ -177,6 +257,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+
+
+  // BOTTOM NAVIGATION LOGIC - Switches between main screens.
   void _onNavigationTap(int index) {
     switch (index) {
       case 0:
@@ -194,6 +277,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+
+
+
+
+  // USER INTERFACE - HOME SCREEN
+
+
+  // HEADER - Contains the logo, application name, and notifications.
   Widget _buildHeader() {
     return Container(
       height: 84,
@@ -210,12 +301,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       child: Row(
         children: [
+
+          // APPLICATION LOGO
           Image.asset(
             'assets/images/logo.png',
             width: 42,
             height: 42,
             semanticLabel: 'IloiloPlanner logo',
           ),
+
+
+
+          // APPLICATION NAME IMAGE
           Expanded(
             child: Center(
               child: Image.asset(
@@ -227,6 +324,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
+
+
+
+          // NOTIFICATION BUTTON - Opens the Notification Screen.
           IconButton(
             tooltip: 'Notifications',
             onPressed: _openNotifications,
@@ -246,6 +347,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     size: 20,
                   ),
                 ),
+
+
+
+                // NOTIFICATION BADGE - Displays unread reminder count.
                 if (_notificationCount > 0)
                   Positioned(
                     top: -4,
@@ -280,11 +385,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+
+
+
+
+  // TRIP CALENDAR - Displays the monthly calendar.
   Widget _buildCalendar() {
     final labels = MaterialLocalizations.of(context);
     const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-    // Sunday is the first column in this calendar.
+    // Calculates the calendar days and number of weeks.
     final firstColumn = _visibleMonth.weekday % 7;
     final daysInMonth = DateUtils.getDaysInMonth(
       _visibleMonth.year,
@@ -292,6 +402,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     final weeks = ((firstColumn + daysInMonth) / 7).ceil();
 
+
+
+    // CALENDAR CONTAINER
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
       decoration: BoxDecoration(
@@ -308,10 +421,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       child: Column(
         children: [
+
+          // CALENDAR HEADER
           Row(
             children: [
+
+              // MONTH AND YEAR TEXT
               Expanded(
-                child: Text(
+                child: ResponsiveText(
                   labels.formatMonthYear(_visibleMonth),
                   style: const TextStyle(
                     fontSize: 17,
@@ -319,11 +436,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+
+
+
+              // PREVIOUS MONTH BUTTON
               IconButton(
                 tooltip: 'Previous month',
                 onPressed: () => _changeMonth(-1),
                 icon: const Icon(Icons.chevron_left, color: green),
               ),
+
+
+
+              // NEXT MONTH BUTTON
               IconButton(
                 tooltip: 'Next month',
                 onPressed: () => _changeMonth(1),
@@ -331,6 +456,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
+
+
+
+          // WEEKDAY LABELS - Displays Sunday to Saturday.
           Row(
             children: [
               for (final day in weekdays)
@@ -348,6 +477,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
           const SizedBox(height: 4),
+
+
+
+          // CALENDAR DATE GRID - Generates the days of the month.
           for (var week = 0; week < weeks; week++)
             Row(
               children: [
@@ -365,11 +498,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+
+
+
+
+  // CALENDAR DAY - Builds each selectable calendar date.
   Widget _buildDay(int day, int daysInMonth) {
+
+    // Leaves invalid calendar cells empty.
     if (day < 1 || day > daysInMonth) {
       return const SizedBox(height: 42);
     }
 
+
+
+    // Checks past dates, selected dates, and scheduled trips.
     final date = DateTime(_visibleMonth.year, _visibleMonth.month, day);
     final isPast = date.isBefore(DateUtils.dateOnly(DateTime.now()));
     final selected = DateUtils.isSameDay(date, _selectedDate);
@@ -377,6 +520,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (trip) => DateUtils.isSameDay(trip.dateTime, date),
     );
 
+
+
+    // DATE SELECTION - Allows selection of current and future dates.
     return Semantics(
       button: !isPast,
       selected: selected,
@@ -391,6 +537,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+
+                // DATE HIGHLIGHT - Highlights the selected date.
                 Container(
                   width: 34,
                   height: 34,
@@ -400,6 +548,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     color:
                         selected ? const Color(0xFFEAF3E6) : Colors.transparent,
                   ),
+
+
+                  // DATE NUMBER
                   child: Text(
                     '$day',
                     style: TextStyle(
@@ -410,12 +561,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+
+
+
+                // SCHEDULED TRIP INDICATOR - Displays a green dot.
                 if (hasScheduledTrip)
                   Container(
                     width: 4,
                     height: 4,
                     decoration: const BoxDecoration(
-                      color: green,
+                      color: const Color(0xFFD94A4A),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -427,7 +582,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+
+
+
+
+  // SCHEDULED TRIP SECTION - Displays trips for the selected date.
   Widget _buildTripSection() {
+
+    // Filters and sorts trips based on the selected date.
     final isToday = DateUtils.isSameDay(_selectedDate, DateTime.now());
     final trips =
         _scheduledTrips
@@ -438,9 +600,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+
+        // TRIP SECTION TITLE
         Padding(
           padding: const EdgeInsets.only(left: 8),
-          child: Text(
+          child: ResponsiveText(
             trips.isEmpty
                 ? (isToday ? 'Today’s Trip' : 'Trips for Selected Date')
                 : 'Scheduled Trips',
@@ -452,6 +616,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(height: 12),
+
+
+
+        // TRIP SECTION CONTAINER
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 28, 18, 24),
@@ -466,15 +634,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
+
+
+
+          // EMPTY TRIP SECTION - Displays when no trips are scheduled.
           child:
               trips.isEmpty
                   ? Column(
                     children: [
-                      Text(
+
+                      // NO SCHEDULED TRIP MESSAGE
+                      ResponsiveText(
                         isToday
                             ? 'No trip scheduled today'
                             : 'No trip scheduled for this date',
                         textAlign: TextAlign.center,
+                        alignment: Alignment.center,
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -482,12 +657,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 14),
+
+
+
+                      // TRIP PLANNING DESCRIPTION
                       const Text(
                         'Choose a place & plan your next trip.',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: muted),
                       ),
                       const SizedBox(height: 16),
+
+
+
+                      // PLAN TRIP BUTTON - Opens the Search Screen.
                       SizedBox(
                         width: 216,
                         child: ElevatedButton.icon(
@@ -510,9 +693,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   )
+
+
+
+
+                  // SCHEDULED TRIP LIST - Displays existing trips.
                   : Column(
                     children: [
                       for (final trip in trips)
+
+                        // SCHEDULED TRIP CARD
                         Container(
                           width: double.infinity,
                           margin: const EdgeInsets.only(bottom: 10),
@@ -525,17 +715,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+
+                              // LOCATION ICON
                               const Icon(
                                 Icons.place_outlined,
                                 color: green,
                                 size: 22,
                               ),
                               const SizedBox(width: 10),
+
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+
+                                    // DESTINATION NAME
+                                    ResponsiveText(
                                       trip.destination,
                                       style: const TextStyle(
                                         fontSize: 15,
@@ -543,15 +738,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       ),
                                     ),
                                     const SizedBox(height: 4),
+
+
+
+                                    // DESTINATION LOCATION
                                     Text(
                                       trip.location,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: muted,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
-                                    Text(
+
+
+
+                                    // SCHEDULED DATE AND TIME
+                                    ResponsiveText(
                                       '${MaterialLocalizations.of(context).formatMediumDate(trip.dateTime)} · '
                                       '${TimeOfDay.fromDateTime(trip.dateTime).format(context)}',
                                       style: const TextStyle(
@@ -566,6 +771,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
+
+
+
+                      // PLAN ANOTHER TRIP BUTTON
                       SizedBox(
                         width: 216,
                         child: ElevatedButton.icon(
@@ -593,18 +802,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+
+
+
+
+  // MAIN HOME SCREEN LAYOUT
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
+      // SCREEN BACKGROUND
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
+
+              // SCROLLABLE HOME CONTENT
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+
+                  // HEADER
                   _buildHeader(),
+
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 26, 16, 18),
                     child: Center(
@@ -613,6 +835,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+
+                            // TRIP CALENDAR TITLE
                             const Padding(
                               padding: EdgeInsets.only(left: 8),
                               child: Text(
@@ -625,6 +849,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 7),
+
+
+
+                            // CALENDAR DESCRIPTION
                             const Padding(
                               padding: EdgeInsets.only(left: 8),
                               child: Text(
@@ -633,8 +861,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 16),
+
+
+
+                            // TRIP CALENDAR
                             _buildCalendar(),
                             const SizedBox(height: 30),
+
+
+
+                            // SCHEDULED TRIP SECTION
                             _buildTripSection(),
                           ],
                         ),
@@ -647,6 +883,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
+
+
+
+
+
+      // BOTTOM NAVIGATION BAR
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0xFFB8BAC7))),
@@ -661,19 +903,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           unselectedItemColor: const Color(0xFF81869D),
           showSelectedLabels: false,
           showUnselectedLabels: false,
+
+
+
+          // NAVIGATION ICONS
           items: const [
+
+            // HOME ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: 'Home',
             ),
+
+
+
+            // SEARCH ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.travel_explore),
               label: 'Search',
             ),
+
+
+
+            // MY PLANNER ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month_outlined),
               label: 'My Planner',
             ),
+
+
+
+            // PROFILE ICON
             BottomNavigationBarItem(
               icon: Icon(Icons.account_circle_outlined),
               label: 'Profile',

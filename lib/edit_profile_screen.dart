@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-
 import 'local_auth.dart';
 
+
+
+// EDIT PROFILE SCREEN
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
 
@@ -11,16 +13,26 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
+
+
 class _EditProfileScreenState extends State<EditProfileScreen> {
+
+  // THEME COLOR AND CHARACTER LIMITS
   static const _green = Color(0xFF406735);
   static const _maxUsername = 30;
   static const _maxBio = 150;
 
+
+
+  // STATE MANAGEMENT - Manages user inputs and saving status.
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _usernameController;
   late final TextEditingController _bioController;
   bool _isSaving = false;
 
+
+
+  // INITIALIZATION - Loads the existing username and bio.
   @override
   void initState() {
     super.initState();
@@ -28,6 +40,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _bioController = TextEditingController(text: widget.profile.bio);
   }
 
+
+
+  // RESOURCE MANAGEMENT - Releases the text controllers.
   @override
   void dispose() {
     _usernameController.dispose();
@@ -35,6 +50,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+
+
+  // INPUT FIELD STYLE - Defines the design of the text fields.
   InputDecoration _fieldStyle({String? hint, bool readOnly = false}) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(7),
@@ -61,6 +79,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+
+
+  // USERNAME VALIDATION - Checks empty input and character limit.
   String? _validateUsername(String? value) {
     final username = value?.trim() ?? '';
     if (username.isEmpty) return 'Enter a username.';
@@ -70,6 +91,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return null;
   }
 
+
+
+  // BIO VALIDATION - Checks the 150-character limit.
   String? _validateBio(String? value) {
     if ((value?.trim().length ?? 0) > _maxBio) {
       return 'Use $_maxBio characters or fewer.';
@@ -77,32 +101,58 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return null;
   }
 
+
+
+  // FEEDBACK MESSAGE - Displays error messages.
   void _showMessage(String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+
+
+  // SAVE PROFILE - Validates and updates user information.
   Future<void> _save() async {
+
+    // FORM VALIDATION
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
     setState(() => _isSaving = true);
 
+
     try {
+
+      // UPDATE PROFILE - Saves the updated username and bio through LocalAuth.
       await LocalAuth.updateProfile(
         username: _usernameController.text,
         bio: _bioController.text,
       );
+
+
+      // Returns to Profile Screen after saving.
       if (!mounted) return;
       Navigator.of(context).pop(true);
+
+
     } catch (error) {
+
+      // ERROR HANDLING - Displays a message if saving fails.
       if (!mounted) return;
       setState(() => _isSaving = false);
       _showMessage('Could not save your profile: $error');
     }
   }
 
+
+
+
+
+  // USER INTERFACE - EDIT PROFILE SCREEN
+
+
+  // INPUT FIELD LABEL - Displays the name of each field.
   Widget _label(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -113,6 +163,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+
+
+  // HEADER - Displays the back button and screen title.
   Widget _buildHeader() {
     return Container(
       height: 56,
@@ -123,11 +176,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       child: Row(
         children: [
+
+          // BACK BUTTON - Returns to Profile Screen.
           IconButton(
             tooltip: 'Back to Profile',
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.arrow_back, color: _green),
           ),
+
+
+          // SCREEN TITLE
           const Expanded(
             child: Text(
               'Edit Profile',
@@ -145,6 +203,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+
+
+  // PROFILE AVATAR - Displays the default profile icon.
   Widget _buildAvatar() {
     // Default avatar: changing the photo is not part of this screen.
     return Container(
@@ -160,14 +221,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+
+
+
+
+  // MAIN SCREEN LAYOUT
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
+      // SCREEN BACKGROUND
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
+
+            // HEADER
             _buildHeader(),
+
+
+
+            // SCROLLABLE SCREEN CONTENT
             Expanded(
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
@@ -176,11 +250,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 360),
+
+
+                    // EDIT PROFILE FORM
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+
+                          // SCREEN DESCRIPTION
                           const Text(
                             'Update your personal information.',
                             textAlign: TextAlign.center,
@@ -190,8 +269,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
+
+
+
+                          // PROFILE AVATAR
                           Center(child: _buildAvatar()),
                           const SizedBox(height: 20),
+
+
+
+                          // EMAIL FIELD - Displays the registered email.
+                          // Email cannot be edited.
                           _label('Email'),
                           TextFormField(
                             initialValue: widget.profile.email,
@@ -204,6 +292,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             decoration: _fieldStyle(readOnly: true),
                           ),
                           const SizedBox(height: 14),
+
+
+
+                          // USERNAME FIELD - Allows username editing.
                           _label('Username'),
                           TextFormField(
                             controller: _usernameController,
@@ -217,6 +309,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             validator: _validateUsername,
                           ),
                           const SizedBox(height: 14),
+
+
+
+                          // PASSWORD FIELD - Displays a password placeholder.
+                          // Password cannot be edited on this screen.
                           _label('Password'),
                           TextFormField(
                             initialValue: '••••••••',
@@ -230,6 +327,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             decoration: _fieldStyle(readOnly: true),
                           ),
                           const SizedBox(height: 14),
+
+
+
+                          // BIO FIELD - Allows users to update their bio.
                           _label('Bio'),
                           TextFormField(
                             controller: _bioController,
@@ -245,6 +346,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             validator: _validateBio,
                           ),
                           const SizedBox(height: 18),
+
+
+
+                          // SAVE BUTTON - Calls the save profile method.
                           Center(
                             child: SizedBox(
                               width: 140,
@@ -259,6 +364,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
+
+
+                                // LOADING INDICATOR AND SAVE BUTTON TEXT
                                 child:
                                     _isSaving
                                         ? const SizedBox.square(
@@ -287,18 +395,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
       ),
+
+
+
+
+
+      // BOTTOM NAVIGATION BAR
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 3,
+
+
+        // SCREEN NAVIGATION - Opens the selected screen.
         onTap: (index) {
           if (index == 3) {
             Navigator.of(context).pop();
             return;
           }
+
           const routes = ['/home', '/search', '/planner', '/profile'];
           final navigator = Navigator.of(context);
           navigator.popUntil((route) => route.isFirst);
           navigator.pushReplacementNamed(routes[index]);
         },
+
+
+        // NAVIGATION BAR DESIGN
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
         elevation: 0,
@@ -306,19 +427,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         unselectedItemColor: const Color(0xFF81869D),
         showSelectedLabels: false,
         showUnselectedLabels: false,
+
+
+        // NAVIGATION ICONS
         items: const [
+
+          // HOME ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
           ),
+
+
+          // SEARCH ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.travel_explore),
             label: 'Search',
           ),
+
+
+          // PLANNER ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_month_outlined),
             label: 'Planner',
           ),
+
+
+          // PROFILE ICON
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             label: 'Profile',

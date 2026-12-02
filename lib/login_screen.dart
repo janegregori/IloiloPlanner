@@ -1,9 +1,13 @@
+// IMPORTS
 import 'package:flutter/material.dart';
 
 import 'create_account_screen.dart';
 import 'home_screen.dart';
 import 'local_auth.dart';
 
+
+
+// LOGIN SCREEN
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -11,13 +15,20 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+
+
 class _LoginScreenState extends State<LoginScreen> {
+
+  // STATE MANAGEMENT - Manages user inputs and login status.
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _isLoggingIn = false;
 
+
+
+  // RESOURCE MANAGEMENT - Releases the text controllers.
   @override
   void dispose() {
     _emailController.dispose();
@@ -25,6 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+
+
+  // INPUT FIELD STYLE - Defines the design of the text fields.
   InputDecoration _fieldStyle(String hint) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(7),
@@ -50,6 +64,9 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+
+
+  // EMAIL VALIDATION - Checks if the email is empty or invalid.
   String? _validateEmail(String? value) {
     final email = value?.trim() ?? '';
 
@@ -61,30 +78,52 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+
+
+  // PASSWORD VALIDATION - Checks if the password is empty.
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Enter your password.';
     return null;
   }
 
+
+
+  // FEEDBACK MESSAGE - Displays success and error messages.
   void _showMessage(String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+
+
+
+
+  // LOGIN AND AUTHENTICATION
+
   Future<void> _logIn() async {
+
+    // FORM VALIDATION - Checks if the inputs are valid.
     if (_isLoggingIn || !_formKey.currentState!.validate()) return;
 
+
+
+    // COLLECT USER INPUTS - Retrieves the entered email and password.
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
     FocusScope.of(context).unfocus();
     setState(() => _isLoggingIn = true);
 
+
+
+    // ACCOUNT VERIFICATION - Verifies the account through LocalAuth.
     final String? username;
     try {
       username = await LocalAuth.login(email: email, password: password);
     } catch (error) {
+
+      // ERROR HANDLING - Handles account retrieval errors.
       debugPrint('Local login failed: ${error.runtimeType}');
       if (!mounted) return;
 
@@ -93,19 +132,33 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+
+
     if (!mounted) return;
 
+
+
+    // INCORRECT CREDENTIALS - Displays an error if login fails.
     if (username == null) {
       setState(() => _isLoggingIn = false);
       _showMessage('Incorrect email or password.');
       return;
     }
 
+
+
+    // SUCCESSFUL LOGIN - Navigates to the Home Screen.
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (context) => const HomeScreen()),
     );
   }
+
+
+
+
+
+  // CREATE ACCOUNT NAVIGATION - Opens the registration screen.
 
   Future<void> _openCreateAccount() async {
     FocusScope.of(context).unfocus();
@@ -118,16 +171,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
 
+
+
+    // REGISTRATION SUCCESS MESSAGE
     if (created == true) {
       _showMessage('Account created. You can now log in.');
     }
   }
 
+
+
+
+
+  // USER INTERFACE - LOGIN SCREEN
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
+      // SCREEN BACKGROUND
       backgroundColor: Colors.white,
       body: SafeArea(
+
+
+        // RESPONSIVE LAYOUT - Adjusts to the screen size.
         child: LayoutBuilder(
           builder: (context, constraints) {
             final height = constraints.maxHeight;
@@ -140,7 +207,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: layoutWidth,
                   child: Column(
                     children: [
+
                       SizedBox(height: height * 0.19),
+
+
+
+                      // APPLICATION LOGO
                       Image.asset(
                         'assets/images/logo.png',
                         width: 64,
@@ -150,6 +222,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       SizedBox(height: height * 0.12),
 
+
+
+
+                      // LOGIN FORM
                       SizedBox(
                         width: layoutWidth * 0.78,
                         child: Form(
@@ -157,6 +233,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: AutofillGroup(
                             child: Column(
                               children: [
+
+
+                                // EMAIL INPUT FIELD
                                 TextFormField(
                                   controller: _emailController,
                                   enabled: !_isLoggingIn,
@@ -172,6 +251,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                   validator: _validateEmail,
                                 ),
                                 const SizedBox(height: 15),
+
+
+
+
+                                // PASSWORD INPUT FIELD
                                 TextFormField(
                                   controller: _passwordController,
                                   enabled: !_isLoggingIn,
@@ -188,7 +272,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   onFieldSubmitted: (_) => _logIn(),
                                   validator: _validatePassword,
                                 ),
+
                                 SizedBox(height: height * 0.07),
+
+
+
+
+                                // LOGIN BUTTON - Calls the login method.
                                 SizedBox(
                                   width: layoutWidth * 0.257,
                                   child: ElevatedButton(
@@ -205,15 +295,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                         borderRadius: BorderRadius.circular(7),
                                       ),
                                     ),
+
+
+
+                                    // LOADING INDICATOR - Displays while logging in.
                                     child:
                                         _isLoggingIn
                                             ? const SizedBox.square(
                                               dimension: 16,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
+                                                color: Colors.white,
                                                 semanticsLabel: 'Logging in',
                                               ),
                                             )
+
+
+
+                                            // LOGIN BUTTON TEXT
                                             : const Text(
                                               'Log in',
                                               style: TextStyle(
@@ -230,6 +329,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
 
                       SizedBox(height: height * 0.14),
+
+
+
+
+                      // CREATE NEW ACCOUNT BUTTON - Opens the Create Account Screen.
                       SizedBox(
                         width: layoutWidth * 0.70,
                         child: OutlinedButton(
@@ -246,7 +350,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
+
                       const SizedBox(height: 12),
+
+
+
+
+                      // APPLICATION NAME IMAGE
                       Image.asset(
                         'assets/images/iloilo_planner_text.png',
                         width: 176,
@@ -254,7 +364,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         fit: BoxFit.contain,
                         semanticLabel: 'IloiloPlanner',
                       ),
+
                       const SizedBox(height: 20),
+
                     ],
                   ),
                 ),
